@@ -2957,3 +2957,93 @@ for sf in stimStartFrame:
 d.close()
 
 
+## analyze context beief from Ethan's decoder
+f = r"\\allen\programs\mindscope\workgroups\dynamicrouting\Ethan\CO decoding results\baseline_context_module_50_units_2026-08-20\predict_proba_per_session_structure_with_unit_ids.parquet"
+df = pd.read_parquet(f)
+
+trialData = []
+for session in df.session_id.unique():
+    s = df[(df.session_id == session) & (df.structure=='context_module') & (df.balanced_accuracy_test > 0.7)]
+    if len(s) > 0:
+        fileName = 'DynamicRouting1_' + session.replace('-','') + '*.hdf5'
+        filePath = glob.glob(os.path.join(r'\\allen\programs\mindscope\workgroups\dynamicrouting\DynamicRoutingTask\Data',session[:6],fileName))
+        if len(filePath) > 0:
+            obj = DynRoutData()
+            obj.loadBehavData(filePath[0],lightLoad=True)
+            if np.sum(np.array(obj.dprimeOtherModalGo) > 1) > 3:
+                c = np.mean(s.predict_proba,axis=0)
+                for trial in np.where(~obj.autoRewardScheduled)[0]:
+                    d = {}
+                    d['mouse'] = obj.subjectName
+                    d['session'] = obj.startTime
+                    d['block'] = obj.trialBlock[trial]
+                    d['rewStim'] = obj.rewardedStim[trial]
+                    d['trial'] = trial
+                    d['blockTrial'] = obj.blockTrial[trial]
+                    
+                    prevRespTrials = ~obj.catchTrials & (obj.trialResponse | obj.autoRewarded) & (obj.trialBlock==obj.trialBlock[trial])
+                    i = np.where(prevRespTrials[:trial])[0]
+                    d['trialsSinceResp'] = trial - i[-1] if len(i)>0 else np.nan
+                    
+                    i = np.where((prevRespTrials & (obj.trialStim==obj.rewardedStim[trial]))[:trial])[0]
+                    d['trialsSinceRespToRewTarget'] = trial - i[-1] if len(i)>0 else np.nan
+                    
+                    i = np.where((prevRespTrials & (obj.trialStim==('sound1' if obj.rewardedStim[trial]=='vis1' else 'vis1')))[:trial])[0]
+                    d['trialsSinceRespToNonRewTarget'] = trial - i[-1] if len(i)>0 else np.nan
+                    
+                    i = np.where((prevRespTrials & (obj.trialStim==('vis2' if obj.rewardedStim[trial]=='vis1' else 'sound2')))[:trial])[0]
+                    d['trialsSinceRespToNonTargetRewMod'] = trial - i[-1] if len(i)>0 else np.nan
+                    
+                    i = np.where((prevRespTrials & (obj.trialStim==('sound2' if obj.rewardedStim[trial]=='vis1' else 'vis2')))[:trial])[0]
+                    d['trialsSinceRespToNonTargetNonRewMod'] = trial - i[-1] if len(i)>0 else np.nan
+                    
+                    d['contextBelief'] = c[trial] if obj.rewardedStim[trial]=='vis1' else 1 - c[trial]
+                    trialData.append(d)
+                    
+d = pd.DataFrame(trialData)
+
+c = np.array(d['contextBelief'])
+
+fig = plt.figure()
+ax = fig.add_subplot(1,1,1)
+for r,clr in zip(('trialsSinceRespToRewTarget','trialsSinceRespToNonRewTarget','trialsSinceRespToNonTargetRewMod','trialsSinceRespToNonTargetNonRewMod','no resp'),'rgbmk'):
+    i = d['trialsSinceResp']>1 if r=='no resp' else d[r]==1
+    i = np.where(i & (d['blockTrial']>0))[0]
+    dsort = np.sort(c[i]-c[i-1])
+    cumProb = np.array([np.sum(dsort<=i)/dsort.size for i in dsort])
+    ax.plot(dsort,cumProb,color=clr,label=r)
+    print(np.median(dsort),np.mean(dsort))
+for side in ('right','top'):
+    ax.spines[side].set_visible(False)
+ax.tick_params(direction='out',top=False,right=False,labelsize=12)
+# ax.set_xticks([0,0.5,1])
+# ax.set_yticks([0,0.5,1])
+# ax.set_xlim([0,1.01])
+# ax.set_ylim([0,1.01])
+# ax.set_xlabel('Fraction of cluster 7 sessions with vis rewarded first',fontsize=14)
+# ax.set_ylabel('Cumalative fraction of mice',fontsize=14)
+# ax.legend(fontsize=12)
+plt.tight_layout()
+
+
+
+
+plt.plot(c[i-1],c[i],'ko',alpha=0.3)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
