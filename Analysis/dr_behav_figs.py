@@ -875,11 +875,16 @@ for mid in mice:
     df = drSheets[str(mid)] if str(mid) in drSheets else nsbSheets[str(mid)]
     sessions = getStage5Sessions(mid,df)
     sessionsToPass.append(getSessionsToPass(mid,df,sessions,stage=5))
-    sessionData.append([getSessionData(mid,startTime,engagedThresh=10,lightLoad=True) for startTime in df.loc[sessions,'start time']])
+    sessionData.append([getSessionData(mid,startTime,engagedThresh=None,lightLoad=True) for startTime in df.loc[sessions,'start time']])
 
 nSessionsAfterPass = [len(sd) - sp for sd,sp in zip(sessionData,sessionsToPass)]
 
 # use d' with engagement correction for plotting with sessions to pass
+for exps in sessionData:
+    for obj in exps:
+        obj.engagedThresh = 10
+        obj.calcPerformanceStats()
+
 dprime = {comp: {mod: [[] for _ in range(len(mice))] for mod in ('all','vis','sound')} for comp in ('same','other')}
 for i,exps in enumerate(sessionData):
     for obj in exps:

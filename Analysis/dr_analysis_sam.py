@@ -2997,8 +2997,14 @@ for session in df.session_id.unique():
                     i = np.where((prevRespTrials & (obj.trialStim==('sound2' if obj.rewardedStim[trial]=='vis1' else 'vis2')))[:trial])[0]
                     d['trialsSinceRespToNonTargetNonRewMod'] = trial - i[-1] if len(i)>0 else np.nan
                     
+                    i = np.where((~obj.trialResponse & (obj.trialBlock==obj.trialBlock[trial]) & (obj.trialStim==obj.rewardedStim[trial]))[:trial])[0]
+                    d['trialsSinceNonRespToRewTarget'] = trial - i[-1] if len(i)>0 else np.nan
+                    
                     i = np.where((~obj.trialResponse & (obj.trialBlock==obj.trialBlock[trial]) & (obj.trialStim==('sound1' if obj.rewardedStim[trial]=='vis1' else 'vis1')))[:trial])[0]
                     d['trialsSinceNonRespToNonRewTarget'] = trial - i[-1] if len(i)>0 else np.nan
+                    
+                    i = np.where(((obj.trialBlock==obj.trialBlock[trial]) & obj.catchTrials)[:trial])[0]
+                    d['trialsSinceCatch'] = trial - i[-1] if len(i)>0 else np.nan
                     
                     d['contextBelief'] = c[trial] if obj.rewardedStim[trial]=='vis1' else 1 - c[trial]
                     trialData.append(d)
@@ -3024,7 +3030,7 @@ ax.tick_params(direction='out',top=False,right=False,labelsize=12)
 # ax.set_xlim([0,1.01])
 # ax.set_ylim([0,1.01])
 # ax.set_xlabel('Fraction of cluster 7 sessions with vis rewarded first',fontsize=14)
-# ax.set_ylabel('Cumalative fraction of mice',fontsize=14)
+# ax.set_ylabel('Cumulative fraction of mice',fontsize=14)
 # ax.legend(fontsize=12)
 plt.tight_layout()
 
@@ -3032,7 +3038,7 @@ fig = plt.figure()
 ax = fig.add_subplot(1,1,1)
 binWidth = 0.1
 bins = np.arange(-1,1.01,binWidth)
-for r,clr in zip(('no resp','trialsSinceRespToRewTarget','trialsSinceRespToNonRewTarget','trialsSinceNonRespToNonRewTarget'),'kgmb'):
+for r,clr in zip(('trialsSinceRespToRewTarget','trialsSinceRespToNonRewTarget','trialsSinceNonRespToNonRewTarget','trialsSinceCatch'),'grmk'):
     i = d['trialsSinceResp']>1 if r=='no resp' else d[r]==1
     i = np.where(i & (d['blockTrial']>0))[0]
     h = np.histogram(c[i]-c[i-1],bins)[0] / len(i)
@@ -3045,7 +3051,7 @@ ax.tick_params(direction='out',top=False,right=False,labelsize=12)
 # ax.set_xlim([0,1.01])
 # ax.set_ylim([0,1.01])
 # ax.set_xlabel('Fraction of cluster 7 sessions with vis rewarded first',fontsize=14)
-# ax.set_ylabel('Cumalative fraction of mice',fontsize=14)
+# ax.set_ylabel('Cumulative fraction of mice',fontsize=14)
 # ax.legend(fontsize=12)
 plt.tight_layout()
 
@@ -3065,7 +3071,7 @@ ax.tick_params(direction='out',top=False,right=False,labelsize=12)
 # ax.set_xlim([0,1.01])
 # ax.set_ylim([0,1.01])
 # ax.set_xlabel('Fraction of cluster 7 sessions with vis rewarded first',fontsize=14)
-# ax.set_ylabel('Cumalative fraction of mice',fontsize=14)
+# ax.set_ylabel('Cumulative fraction of mice',fontsize=14)
 # ax.legend(fontsize=12)
 plt.tight_layout()    
 

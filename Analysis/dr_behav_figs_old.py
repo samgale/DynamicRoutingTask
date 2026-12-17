@@ -2192,12 +2192,24 @@ smoothSigma = 3
 tintp = np.arange(0,601,5)
 nMice = len(sessionData)
 nExps = [len(s) for s in sessionData]
+nSessionsSkipped = 0
 for m,(exps,s) in enumerate(zip(sessionData,sessionsToPass)):
-    exps = exps[s:] # if only using sessions after passing
+    # exps = exps[s:] # if only using sessions after passing
     blockClustData['nSessions'].append(len(exps))
     for i,obj in enumerate(exps):
         # if i < s:
         #     continue
+        skipSession = False
+        for blockInd in range(6):
+            for stim in stimNames:
+                if np.sum((obj.trialBlock==blockInd+1) & (obj.trialStim==stim) & ~obj.autoRewardScheduled) < 1:
+                    skipSession = True
+                    break
+            if skipSession:
+                break
+        if skipSession:
+            nSessionsSkipped += 1
+            continue
         for blockInd,rewardStim in enumerate(obj.blockStimRewarded):
             blockClustData['mouseId'].append(obj.subjectName)
             blockClustData['sessionStartTime'].append(obj.startTime)
@@ -2213,20 +2225,13 @@ for m,(exps,s) in enumerate(zip(sessionData,sessionsToPass)):
             for stim in stimNames:
                 stimTrials = (obj.trialStim==stim) & ~obj.autoRewardScheduled
                 trials = blockTrials & stimTrials
-                if trials.sum() > 0:
-                    blockClustData['response'][stim].append(obj.trialResponse[trials])
-                    blockClustData['responseTime'][stim].append(obj.responseTimes[trials])
-                    blockClustData['responseTimeNorm'][stim].append(obj.responseTimes[trials]-np.nanmean(obj.responseTimes[stimTrials]))
-                    
-                    stimTime = obj.stimStartTimes[trials] - obj.trialStartTimes[trials][0]
-                    r = scipy.ndimage.gaussian_filter(obj.trialResponse[trials].astype(float),smoothSigma,mode='reflect')
-                    r = np.interp(tintp,stimTime,r)
-                    blockClustData['smoothedResponse'][stim].append(r)
-                else:
-                    blockClustData['response'][stim].append(np.array([]))
-                    blockClustData['smoothedResponse'][stim].append(np.full(tintp.size,np.nan))
-                    blockClustData['responseTime'][stim].append(np.array([]))
-                    blockClustData['responseTimeNorm'][stim].append(np.array([]))
+                blockClustData['response'][stim].append(obj.trialResponse[trials])
+                blockClustData['responseTime'][stim].append(obj.responseTimes[trials])
+                blockClustData['responseTimeNorm'][stim].append(obj.responseTimes[trials]-np.nanmean(obj.responseTimes[stimTrials]))
+                stimTime = obj.stimStartTimes[trials] - obj.trialStartTimes[trials][0]
+                r = scipy.ndimage.gaussian_filter(obj.trialResponse[trials].astype(float),smoothSigma,mode='reflect')
+                r = np.interp(tintp,stimTime,r)
+                blockClustData['smoothedResponse'][stim].append(r)
                    
             # sn = stimNames[:4] if rewardStim=='vis1' else stimNames[2:4]+stimNames[:2]
             sn = ('vis1','sound1') if rewardStim=='vis1' else ('sound1','vis1')
@@ -2261,7 +2266,8 @@ nPC = np.where((np.cumsum(eigVal)/eigVal.sum())>0.95)[0][0]+1
 clustData = pcaData[:,:nPC]
 
 nClust = 6
-spectralClustering = sklearn.cluster.SpectralClustering(n_clusters=nClust,affinity='nearest_neighbors',n_neighbors=10,assign_labels='kmeans')
+nNeighbors = 200
+spectralClustering = sklearn.cluster.SpectralClustering(n_clusters=nClust,affinity='nearest_neighbors',n_neighbors=nNeighbors,assign_labels='kmeans',random_state=0)
 clustId = spectralClustering.fit_predict(clustData)
 clustId += 1
 clustLabels = np.unique(clustId)
