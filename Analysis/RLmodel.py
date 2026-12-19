@@ -119,7 +119,7 @@ plt.tight_layout()
 
 
 ## get fit params from HPC output
-dirName = 'noiseSim'
+dirName = 'learning'
 if dirName == 'learning':
     trainingPhases = ('initial training','early learning','late learning','after learning')
     trainingPhaseColors = 'rmbgck'
@@ -176,7 +176,7 @@ for modelType in modelTypes:
     elif modelType == 'ContextRL':
         coreFixedPrms = ['qInitVis','qInitAud','alphaContextNeg','alphaContextReinforcement','wReinforcement','alphaReinforcement','alphaReinforcementNeg','tauReinforcement','wPerseveration','alphaPerseveration','tauPerseveration','wResponse','alphaResponse','tauResponse','muContextNoise','sigmaContextNoise']
     nPrms = nModelParams - len(coreFixedPrms)
-    paramNames[modelType] = modelParamNames
+    paramNames[modelType] = [prm for prm in modelParamNames if prm not in coreFixedPrms]
     fixedParamNames[modelType] = ('Standard model',)
     lossParamNames[modelType] = ('Standard model',)
     if modelType == 'BasicRL':

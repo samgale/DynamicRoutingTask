@@ -3076,6 +3076,16 @@ ax.tick_params(direction='out',top=False,right=False,labelsize=12)
 plt.tight_layout()    
 
 
+##
+mice = np.array(summaryDf[summaryDf['moving grating'] & summaryDf['tone'] & summaryDf['stage 5 pass']]['mouse id'])
+mice = np.array(summaryDf[summaryDf['stat grating'] & summaryDf['tone'] & summaryDf['stage 5 pass']]['mouse id'])
+sessionsToPass = []
+sessionData = []
+for mid in mice:
+    df = drSheets[str(mid)] if str(mid) in drSheets else nsbSheets[str(mid)]
+    sessions = getStage5Sessions(mid,df)
+    sessionsToPass.append(getSessionsToPass(mid,df,sessions,stage=5))
+    sessionData.append([getSessionData(mid,startTime,engagedThresh=None,lightLoad=True) for startTime in df.loc[sessions,'start time']])
 
 
 
